@@ -25,7 +25,7 @@ from PIL import Image, ImageDraw, ImageFont
 log = logging.getLogger("storybook.ai")
 
 IMAGE_MODEL = os.environ.get("IMAGE_MODEL", "gpt-image-2")
-VISION_MODEL = os.environ.get("VISION_MODEL", "gpt-6-luna")# How hard the inspector thinks: none, low, medium, high. "low" is quick and still careful.
+VISION_MODEL = os.environ.get("VISION_MODEL", "gpt-5.6-luna")
 VISION_EFFORT = os.environ.get("VISION_EFFORT", "low")
 SIZE = "1024x1536"  # portrait, the same 2:3 shape as the book page
 FAKE = os.environ.get("FAKE_IMAGES") == "1"
@@ -39,13 +39,13 @@ import threading as _threading
 IMAGE_WORK = _threading.BoundedSemaphore(int(os.environ.get("IMAGE_WORK_SLOTS", 3)))
 
 # Prices in US dollars per 1M tokens (override in .env if OpenAI changes them).
-#   gpt-image-2: text in $5, image in $8, image out $30   gpt-6-luna: in $1, out $5
+#   gpt-image-2: text in $5, image in $8, image out $30   gpt-5.6-luna: in $0.10, out $0.50
 PRICE = {
     "image_text_in": float(os.environ.get("PRICE_IMAGE_TEXT_IN", 5.00)),
     "image_image_in": float(os.environ.get("PRICE_IMAGE_IMAGE_IN", 8.00)),
     "image_out": float(os.environ.get("PRICE_IMAGE_OUT", 30.00)),
-    "vision_in": float(os.environ.get("PRICE_VISION_IN", 0.10)),
-    "vision_out": float(os.environ.get("PRICE_VISION_OUT", 0.50)),
+    "vision_in": float(os.environ.get("PRICE_VISION_IN", 0.20)),
+    "vision_out": float(os.environ.get("PRICE_VISION_OUT", 1.20)),
 }
 
 
