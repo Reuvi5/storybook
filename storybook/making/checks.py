@@ -132,18 +132,7 @@ Reply with JSON only:
 def model_checks(values: dict, meter=None) -> dict:
     details = {k: values[k] for k in FIELDS if k != "name" and values.get(k, "").strip()}
     content = MODEL_CHECK.format(name=values.get("name", ""), details=json.dumps(details, ensure_ascii=False))
-    kwargs = dict(model=ai.VISION_MODEL, messages=[{"role": "user", "content": content}],
-                  response_format={"type": "json_object"})
-    try:
-        resp = ai.client().chat.completions.create(reasoning_effort="minimal", **kwargs)
-    except Exception as e:  # noqa: BLE001
-        if "reasoning" not in str(e).lower():
-            raise
-        resp = ai.client().chat.completions.create(**kwargs)
-    if meter:
-        u = resp.usage
-        meter.add("analysis", (u.prompt_tokens * ai.PRICE["vision_in"] + u.completion_tokens * ai.PRICE["vision_out"]) / 1e6)
-    r = json.loads(resp.choices[0].message.content)
+    r = ai.ask_json(content, meter)
     problems = {}
     if not r.get("name_ok", True):
         log.info("name_rejected reason=%s", r.get("name_reason", "")[:120])

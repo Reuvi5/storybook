@@ -25,7 +25,9 @@ from PIL import Image, ImageDraw, ImageFont
 log = logging.getLogger("storybook.ai")
 
 IMAGE_MODEL = os.environ.get("IMAGE_MODEL", "gpt-image-2")
-VISION_MODEL = os.environ.get("VISION_MODEL", "gpt-5-mini")
+VISION_MODEL = os.environ.get("VISION_MODEL", "gpt-6.1-terra")  # gpt-5-mini was shut down on 11 Dec 2026
+# How hard the inspector thinks: none, low, medium, high. "low" is quick and still careful.
+VISION_EFFORT = os.environ.get("VISION_EFFORT", "low")
 SIZE = "1024x1536"  # portrait, the same 2:3 shape as the book page
 FAKE = os.environ.get("FAKE_IMAGES") == "1"
 FAST = bool(os.environ.get("FAKE_FAST"))  # tests: skip the pretend drawing time
@@ -38,13 +40,13 @@ import threading as _threading
 IMAGE_WORK = _threading.BoundedSemaphore(int(os.environ.get("IMAGE_WORK_SLOTS", 3)))
 
 # Prices in US dollars per 1M tokens (override in .env if OpenAI changes them).
-#   gpt-image-2: text in $5, image in $8, image out $30   gpt-5-mini: in $0.25, out $2
+#   gpt-image-2: text in $5, image in $8, image out $30   gpt-6.1-terra: in $1, out $5
 PRICE = {
     "image_text_in": float(os.environ.get("PRICE_IMAGE_TEXT_IN", 5.00)),
     "image_image_in": float(os.environ.get("PRICE_IMAGE_IMAGE_IN", 8.00)),
     "image_out": float(os.environ.get("PRICE_IMAGE_OUT", 30.00)),
-    "vision_in": float(os.environ.get("PRICE_VISION_IN", 0.25)),
-    "vision_out": float(os.environ.get("PRICE_VISION_OUT", 2.00)),
+    "vision_in": float(os.environ.get("PRICE_VISION_IN", 1.00)),
+    "vision_out": float(os.environ.get("PRICE_VISION_OUT", 5.00)),
 }
 
 
@@ -211,13 +213,19 @@ def _ask(instructions: str, images: list, meter: Meter = None) -> dict:
     content = [{"type": "text", "text": instructions}]
     content += [{"type": "image_url", "image_url": {"url": _data_url(b, grid=(i == 0)), "detail": "high"}}
                 for i, b in enumerate(images)]
+    return ask_json(content, meter)
+
+
+def ask_json(content, meter: Meter = None) -> dict:
+    """Ask the inspector model a question (text, or text plus pictures) and read back its JSON answer."""
     kwargs = dict(model=VISION_MODEL, messages=[{"role": "user", "content": content}],
                   response_format={"type": "json_object"})
     try:
-        resp = client().chat.completions.create(reasoning_effort="minimal", **kwargs)
-    except Exception as e:  # noqa: BLE001 - some models don't take reasoning_effort
+        resp = client().chat.completions.create(reasoning_effort=VISION_EFFORT, **kwargs)
+    except Exception as e:  # noqa: BLE001 - a model that doesn't take this reasoning setting: use its default
         if "reasoning" not in str(e).lower():
             raise
+        log.warning("%s refused reasoning_effort=%s; using its default", VISION_MODEL, VISION_EFFORT)
         resp = client().chat.completions.create(**kwargs)
     if meter:
         u = getattr(resp, "usage", None)
