@@ -208,8 +208,13 @@ def _with_grid(img):
     return img
 
 
+GRID_NOTE = ("NOTE: we drew a faint measuring grid with small numbers (0-1000) over image 1 so you can give "
+             "positions. It is NOT part of the artwork: ignore it completely. Never report it as a problem and never "
+             "count its lines or numbers as written text.\n\n")
+
+
 def _ask(instructions: str, images: list, meter: Meter = None) -> dict:
-    content = [{"type": "text", "text": instructions}]
+    content = [{"type": "text", "text": GRID_NOTE + instructions}]
     content += [{"type": "image_url", "image_url": {"url": _data_url(b, grid=(i == 0)), "detail": "high"}}
                 for i, b in enumerate(images)]
     return ask_json(content, meter)
@@ -299,9 +304,9 @@ Inspect image 1 carefully and reply with JSON only:
                  or a hand or arm that is not attached to a shoulder? Count carefully; true if so),
   "scene_matches": 0-10 (does the picture show what the scene and the words describe, including any counts),
   "anatomy_ok": true/false (no extra or missing limbs, hands or fingers, no melted or merged faces or bodies),
-  "cartoon_style": true/false (the WHOLE image, every face included, is a stylized 3D animated cartoon with large
-                   simplified cartoon eyes and smooth skin; false if any face looks photorealistic: realistic
-                   eyes, skin texture or teeth),
+  "cartoon_style": true/false (true if the picture is in the same animated-film style as {'image 2' if hero_png else 'a 3D animated cartoon'}.
+                   Detailed lighting, hair, fabric or backgrounds are normal for this style and fine. false ONLY if a
+                   face looks like a photograph of a real person: real-looking pores, wrinkles, teeth or eyes),
   "has_written_text": true/false (any letters, words or numbers drawn in the image),
   "problems": ["short, specific problems, empty if none"],
   "score": 0-10 overall quality for a published picture book,

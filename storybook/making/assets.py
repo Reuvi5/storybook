@@ -61,11 +61,17 @@ def best_of(attempts):
     return max(attempts, key=lambda a: (a["check"].get("passed", False), a["check"].get("score", 0)))
 
 
-def draw_checked(make, check, label, tries=MAX_TRIES, on_attempt=None, errors=None):
+def draw_checked(make, check, label, tries=MAX_TRIES, on_attempt=None, errors=None, deadline=None):
     """The quality loop: draw, inspect, and redraw on failure, up to `tries` drawings in total.
-    Still not right after that? Keep the best of them. Returns (png, check, attempts_made)."""
+    Still not right after that? Keep the best of them. Returns (png, check, attempts_made).
+    deadline (a time.time() value): no NEW redraw starts after it, so one stubborn page can't keep the
+    whole book waiting (and costing) for another round."""
     attempts = []
     for n in range(1, tries + 1):
+        if n > 1 and attempts and deadline is not None and time.time() > deadline:
+            log.info("redraw_skipped image=%s attempt=%s reason=time_limit", label, n)
+            n -= 1
+            break
         if on_attempt:
             on_attempt(n, "drawing")
         try:

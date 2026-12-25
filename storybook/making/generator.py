@@ -35,6 +35,9 @@ FAKE_IMAGES = ai.FAKE
 QUALITY = "low"                      # per-book images: fixed, not shown to users
 PAGE_QUALITY = os.environ.get("PAGE_QUALITY", QUALITY)   # "medium" holds the face better, but is slower
 CONCURRENCY = int(os.environ.get("IMAGE_CONCURRENCY", 20))
+# A redraw may only START this many seconds after the pages began. One round of drawing takes about
+# 20-40 s, so this keeps a book near a minute and caps what failed pages can cost.
+REDRAW_SECONDS = float(os.environ.get("REDRAW_SECONDS", 40))
 STALLED_AFTER_SECONDS = 4 * 60       # a book stuck this long (server restarted) is marked for retry
 
 STAGES = {
@@ -200,8 +203,9 @@ def _pipeline(storage, user_id, book_id, only_pages, meter):
 
 
 def _draw_pages(storage, user_id, book_id, s, numbers, refs, meter, cancel=None):
+    deadline = time.time() + REDRAW_SECONDS
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as pool:
-        list(pool.map(lambda n: _make_page(storage, user_id, book_id, s, n, refs, meter, cancel), numbers))
+        list(pool.map(lambda n: _make_page(storage, user_id, book_id, s, n, refs, meter, cancel, deadline), numbers))
 
 
 def _make_hero_and_pages(storage, user_id, book_id, s, meter, timings):
@@ -356,7 +360,7 @@ def _hero_refs(storage, user_id, book_id, hero):
             "face": storage.get_blob(book_key(user_id, book_id, "hero-face.jpg")) or face_closeup(hero, None)}
 
 
-def _make_page(storage, user_id, book_id, s, number, refs, meter, cancel=None):
+def _make_page(storage, user_id, book_id, s, number, refs, meter, cancel=None, deadline=None):
     name = page_name(number)
     page = s["pages"][number - 1]
     t = time.time()
@@ -383,6 +387,7 @@ def _make_page(storage, user_id, book_id, s, number, refs, meter, cancel=None):
                                             face_png=refs["face"], must=stories.must(s, page)),
                 f"{book_id}/{name}",
                 on_attempt=_progress(storage, user_id, book_id, name),
+                deadline=deadline,
             )
             if cancel is not None and cancel.is_set():
                 return  # the hero didn't pass; this page will be redrawn with the next one
