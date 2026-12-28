@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Grader sign-in · Storybook{% endblock %}
+{% block content %}
+<style>
+  .grader { max-width: 440px; margin: 20px auto; }
+  .grader label { display: block; font-weight: 800; font-size: 14.5px; margin: 0 0 6px; }
+  .grader input { width: 100%; padding: 12px 14px; border: 2px solid var(--line); border-radius: 14px; font-size: 16px; font-family: inherit; color: var(--ink); margin-bottom: 16px; }
+  .grader input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
+  .grader .btn { width: 100%; }
+</style>
+<div class="grader">
+  <h1>Grader sign-in</h1>
+  <p class="sub">For the course's AI reviewer. Enter the class key to sign in as the test account "AI Grader".</p>
+  <form class="card" method="post" action="{{ url_for('auth.grader') }}">
+    {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+    <label for="key">Class key</label>
+    <input type="password" id="key" name="key" autocomplete="off" required autofocus>
+    <button class="btn" type="submit">Sign in</button>
+  </form>
+</div>
+{% endblock %}

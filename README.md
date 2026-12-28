@@ -74,6 +74,17 @@ pytest tests/web             # the pages, the New book form, printed orders
 pytest -k refund             # just the tests with "refund" in their name
 ```
 
+## Sign-in for the AI grader
+
+The course's AI reviewer can't use Google sign-in, so `/grader` has a second way in: one field for the
+class key and a Sign in button. The right key signs in a fixed test account, **AI Grader**, with an ordinary
+user's rights (no admin view exists). It makes books, approves PDFs and orders prints in Lulu's sandbox like
+anyone else, and pays with Stripe's test card. The one difference: it isn't held to the books-per-hour limit,
+so repeated tests aren't blocked. A wrong key shows an error and signs in nobody.
+
+The key lives only in the `GRADER_KEY` server setting (`.env` locally, Environment on Render), never in the
+repo or the page. If it's not set, `/grader` refuses every key.
+
 ## More
 
 - [SETUP.md](SETUP.md): Google sign-in, AWS, Stripe, Lulu and Render, step by step

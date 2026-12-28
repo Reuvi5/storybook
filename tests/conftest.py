@@ -26,7 +26,7 @@ os.environ.update({
     "BOOKS_PER_HOUR": "1000", "LOG_LEVEL": "WARNING",
 })
 for key in ("S3_BUCKET", "DYNAMODB_TABLE", "OPENAI_API_KEY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET",
-            "LULU_CLIENT_KEY", "LULU_CLIENT_SECRET", "LULU_API_BASE"):
+            "LULU_CLIENT_KEY", "LULU_CLIENT_SECRET", "LULU_API_BASE", "GRADER_KEY"):
     os.environ[key] = ""  # set (to empty) so load_dotenv() can't fill them in from .env
 
 import pytest  # noqa: E402
