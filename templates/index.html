@@ -68,6 +68,10 @@
   </div>
 
   {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  {% if balance is not none and balance < price %}
+    <div class="notice">Each book costs {{ money(price) }} and your balance is {{ money(balance) }}.
+      <a href="{{ url_for('wallet.wallet') }}">Add funds in your Wallet</a> before you create the book.</div>
+  {% endif %}
 
   <form action="{{ url_for('make') }}" method="post" enctype="multipart/form-data" id="form">
     <section class="card step">
@@ -117,8 +121,9 @@
 
     <div class="card pay">
       {% if balance is not none and balance < price %}
-        <div class="price">Each book costs <b class="small">{{ money(price) }}</b>. Your balance is <b class="small">{{ money(balance) }}</b>.</div>
-        <a class="btn sun" href="{{ url_for('wallet.wallet') }}">Add funds</a>
+        <div class="price">Each book costs <b class="small">{{ money(price) }}</b>. Your balance is <b class="small">{{ money(balance) }}</b>,
+          so <a href="{{ url_for('wallet.wallet') }}" style="color:inherit">add funds</a> first.</div>
+        <button type="submit" class="btn sun" id="go">Create their book ({{ money(price) }})</button>
       {% else %}
         <div class="price"><b>{{ money(price) }}</b> from your balance of {{ money(balance or 0) }}</div>
         <button type="submit" class="btn sun" id="go">Create their book</button>
@@ -129,6 +134,26 @@
 {% endblock %}
 {% block script %}
 <script>
+  // Instant checks as each About Me field is left (the full check still runs when the form is sent).
+  const checked = ['name', 'age', 'favorite_color', 'favorite_food', 'favorite_animal', 'about'];
+  function showProblems(problems) {
+    for (const key of checked) {
+      const el = document.getElementById(key); if (!el) continue;
+      let msg = el.nextElementSibling && el.nextElementSibling.matches('.ferr[data-live]') ? el.nextElementSibling : null;
+      if (problems[key] && el.value.trim()) {
+        if (!msg) { msg = document.createElement('div'); msg.className = 'ferr'; msg.dataset.live = '1'; el.after(msg); }
+        msg.textContent = problems[key]; el.classList.add('bad'); el.setAttribute('aria-invalid', 'true');
+      } else if (msg) { msg.remove(); el.classList.remove('bad'); el.removeAttribute('aria-invalid'); }
+    }
+  }
+  for (const key of checked) {
+    const el = document.getElementById(key); if (!el) continue;
+    el.addEventListener('blur', () => {
+      const body = {}; for (const k of checked) { const e = document.getElementById(k); if (e) body[k] = e.value; }
+      fetch('{{ url_for('check_details_now') }}', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+        .then(r => r.ok ? r.json() : {problems: {}}).then(d => showProblems(d.problems || {})).catch(() => {});
+    });
+  }
   const f = document.getElementById('photo');
   f.addEventListener('change', () => {
     const file = f.files[0]; if (!file) return;

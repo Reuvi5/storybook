@@ -80,7 +80,12 @@ The course's AI reviewer can't use Google sign-in, so `/grader` has a second way
 class key and a Sign in button. The right key signs in a fixed test account, **AI Grader**, with an ordinary
 user's rights (no admin view exists). It makes books, approves PDFs and orders prints in Lulu's sandbox like
 anyone else, and pays with Stripe's test card. The one difference: it isn't held to the books-per-hour limit,
-so repeated tests aren't blocked. A wrong key shows an error and signs in nobody.
+so repeated tests aren't blocked. And because an automated reviewer can't type into Stripe's card page,
+at sign-in an account with under $5 is topped up with $10 paid with Stripe's *sandbox* test card from the
+server. It's a real Stripe test payment, recorded like any deposit, so it shows in the history and can be
+refunded from the Wallet. A live Stripe key is refused.
+
+A wrong key shows an error and signs in nobody.
 
 The key lives only in the `GRADER_KEY` server setting (`.env` locally, Environment on Render), never in the
 repo or the page. If it's not set, `/grader` refuses every key.

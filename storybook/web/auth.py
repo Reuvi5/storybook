@@ -10,8 +10,12 @@ The signed-in user is kept in Flask's signed session cookie as:
 
 /grader is a second way in, for the course's AI reviewer (it can't use Google sign-in):
   GRADER_KEY            - the class key, kept in .env / Render, never in the code. Unset = /grader is off.
-The right key signs in one fixed test account, "AI Grader", with an ordinary user's rights
-(the only difference: it isn't held to the books-per-hour limit, so repeated tests aren't blocked).
+The right key signs in one fixed test account, "AI Grader", with an ordinary user's rights. Two things
+differ, so an automated reviewer isn't stopped by what it can't do:
+  - it isn't held to the books-per-hour limit, so repeated tests aren't blocked;
+  - at sign-in, if its balance is under GRADER_MIN_CENTS, it is topped up with a Stripe SANDBOX payment
+    made with Stripe's test card (it can't type into Stripe's card form). Recorded and refundable like
+    any deposit.
 """
 
 import functools
@@ -42,6 +46,8 @@ def init_auth(app):
         log.warning("GOOGLE_CLIENT_ID is not set: sign-in will not work until it is")
 
 
+GRADER_MIN_CENTS = int(os.environ.get("GRADER_MIN_CENTS", 500))     # top up below this...
+GRADER_TOP_UP_CENTS = int(os.environ.get("GRADER_TOP_UP_CENTS", 1000))  # ...by this much
 GRADER = {"id": "ai-grader", "email": "ai-grader@example.com", "name": "AI Grader", "picture": "", "grader": True}
 
 
@@ -126,9 +132,28 @@ def grader():
     session.clear()
     session["user"] = dict(GRADER)
     session.permanent = True
-    current_app.extensions["storybook_storage"].save_user(GRADER)
+    storage = current_app.extensions["storybook_storage"]
+    storage.save_user(GRADER)
     log.info("login user=%s via=grader", GRADER["id"])
+    _top_up_grader(storage)
     return redirect(url_for("index"))
+
+
+def _top_up_grader(storage):
+    """Keep money in the test account so the reviewer can make a book without Stripe's card form."""
+    from storybook.money import ledger
+    try:
+        if storage.get_balance(GRADER["id"]) >= GRADER_MIN_CENTS:
+            return
+        result = ledger.test_card_top_up(storage, GRADER["id"], GRADER_TOP_UP_CENTS,
+                                         "Added funds with Stripe's test card (AI grader test account)")
+        if result == "ok":
+            flash(f"Test account: {ledger.money(GRADER_TOP_UP_CENTS)} was added with Stripe's sandbox test card, "
+                  "so you can make a book right away. You can still add more in the Wallet, or refund it there.")
+        else:
+            log.warning("grader_top_up_skipped result=%s", result)
+    except Exception:  # noqa: BLE001 - signing in must still work if Stripe is down
+        log.exception("grader_top_up_failed")
 
 
 @bp.post("/logout")

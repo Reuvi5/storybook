@@ -54,3 +54,32 @@ def test_ordinary_users_still_are(signed_in, monkeypatch, storage, user_id, prep
     assert make_book(signed_in)[0].status_code == 302
     r, book_id = make_book(signed_in)
     assert book_id is None and "books per hour" in r.get_data(as_text=True)
+
+
+# ---- the AI reviewer can't pay on Stripe's card page, so its account is topped up at sign-in ----------
+def test_sign_in_tops_up_an_empty_test_account(client, monkeypatch, storage):
+    from storybook.money import ledger
+    monkeypatch.setenv("GRADER_KEY", KEY)
+    calls = []
+    monkeypatch.setattr(ledger, "test_card_top_up", lambda st, uid, cents, desc: calls.append((uid, cents)) or "ok")
+    monkeypatch.setattr(type(storage), "get_balance", lambda self, uid: 0)
+    client.post("/grader", data={"key": KEY})
+    assert calls == [("ai-grader", auth.GRADER_TOP_UP_CENTS)]
+
+
+def test_no_top_up_when_there_is_money(client, monkeypatch, storage):
+    from storybook.money import ledger
+    monkeypatch.setenv("GRADER_KEY", KEY)
+    calls = []
+    monkeypatch.setattr(ledger, "test_card_top_up", lambda *a: calls.append(a) or "ok")
+    monkeypatch.setattr(type(storage), "get_balance", lambda self, uid: 5000)
+    client.post("/grader", data={"key": KEY})
+    assert calls == []
+
+
+def test_sign_in_still_works_if_stripe_fails(client, monkeypatch, storage):
+    from storybook.money import ledger
+    monkeypatch.setenv("GRADER_KEY", KEY)
+    monkeypatch.setattr(ledger, "test_card_top_up", lambda *a: (_ for _ in ()).throw(RuntimeError("stripe down")))
+    monkeypatch.setattr(type(storage), "get_balance", lambda self, uid: 0)
+    assert client.post("/grader", data={"key": KEY}).status_code == 302

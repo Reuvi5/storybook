@@ -82,6 +82,29 @@ def credit_checkout_session(storage, session) -> str:
     return result
 
 
+def test_card_top_up(storage, user_id, cents, description) -> str:
+    """Add funds by charging Stripe's sandbox test card from the server (no checkout page). Used only for the
+    AI grader's test account, which can't fill in Stripe's card form. It is a real sandbox payment, so it
+    shows in Stripe, is recorded like any deposit and can be refunded to the "card" the same way.
+    Test mode only: stripe_key() refuses a live key."""
+    key = stripe_key()
+    if not key:
+        return "no_stripe"
+    intent = plain(stripe.PaymentIntent.create(
+        api_key=key, amount=int(cents), currency="usd", payment_method="pm_card_visa",
+        payment_method_types=["card"], confirm=True, description=description,
+        metadata={"user_id": user_id, "reason": "test_card_top_up"},
+    ))
+    if intent.get("status") != "succeeded":
+        return "not_paid"
+    txn = _txn("deposit", intent["amount"], description, txn_id=f"dep-{intent['id']}",
+               stripe_payment_intent=intent["id"], refunded_cents=0)
+    result = storage.add_txn(user_id, txn)
+    if result == "ok":
+        log.info("funds_added user=%s cents=%s payment_intent=%s via=test_card", user_id, txn["amount_cents"], intent["id"])
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Paying for a book
 # ---------------------------------------------------------------------------

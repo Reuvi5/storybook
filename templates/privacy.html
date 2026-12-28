@@ -7,25 +7,29 @@
 {% block content %}
 <div class="policy">
   <h1>Privacy Policy</h1>
-  <p class="sub">Jack and the Beanstalk Storybook is a student project. This page explains what it stores and why.</p>
+  <p class="sub">Storybook (Jack and the Beanstalk and Little Red Riding Hood, starring your child) is a student project by Kupchik Games. This page explains what it stores and why. Last updated December 2026.</p>
 
   <h2>What we collect</h2>
   <ul>
     <li><strong>Your Google account basics</strong>, when you sign in with Google: your name, email address, profile picture, and Google's account ID. We never see your Google password.</li>
     <li><strong>The photo you upload</strong> and the <strong>About Me details</strong> you type in (name, age, favorites, and so on).</li>
-    <li><strong>The pictures the app draws</strong> for your book.</li>
+    <li><strong>The pictures the app draws</strong> for your book, and the finished PDF.</li>
+    <li><strong>Your wallet history</strong>: money added, books bought, refunds and printed copies. Card details are typed into Stripe's own page; we never see or store your card number.</li>
+    <li><strong>For a printed copy</strong>: the name, shipping address, phone number and email you enter for delivery.</li>
   </ul>
 
   <h2>How we use it</h2>
   <ul>
     <li>To make your storybook. Your photo is sent to OpenAI's image service to create the cartoon character, and the character is sent to draw the pages.</li>
     <li>To save your books to your account so you can come back to them.</li>
+    <li>To take payments and refunds through <strong>Stripe</strong> (test mode: no real money moves).</li>
+    <li>To print and ship a hardcover through <strong>Lulu</strong>: the book's PDF files and your shipping details go to Lulu (sandbox: nothing is really printed or shipped).</li>
     <li>To keep the service running: we log events such as sign-ins and whether each picture succeeded, identified by your Google account ID, not your email.</li>
   </ul>
-  <p>We don't sell your information, show ads, or share it with anyone other than the services needed to run the app (Google for sign-in, OpenAI for drawing, Amazon Web Services for storage, and Render for hosting).</p>
+  <p>We don't sell your information, show ads, or share it with anyone other than the services needed to run the app (Google for sign-in, OpenAI for drawing and checking pictures and text, Stripe for payments, Lulu for printing and shipping, Amazon Web Services for storage, and Render for hosting).</p>
 
   <h2>Where it's stored</h2>
-  <p>Your books, photo and pictures are stored privately in Amazon Web Services (AWS). Only you can see your books when you're signed in.</p>
+  <p>Your books, photo, pictures, wallet history and orders are stored privately in Amazon Web Services (AWS). Only you can see them when you're signed in.</p>
 
   <h2>Deleting your data</h2>
   <p>Open a book and click <strong>Delete</strong> to permanently remove that book, its photo and its pictures. To remove everything, including your account record, email <a href="mailto:reuvikupchik@gmail.com">reuvikupchik@gmail.com</a>.</p>

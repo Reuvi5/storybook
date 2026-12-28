@@ -159,6 +159,21 @@ def index():
                            stories=story_cards())
 
 
+@app.post("/check-details")
+@login_required
+def check_details_now():
+    """The free, instant checks, run as the user leaves each field, so a problem shows right away.
+    (The full check, with moderation and the model, still runs when the form is sent.)"""
+    data = request.get_json(silent=True) or {}
+    values = {"name": proper_name(str(data.get("name", "")))}
+    for key, _label, max_len in DETAILS:
+        values[key] = str(data.get(key, "")).strip()[:max_len]
+    problems = checks.rule_checks(values)
+    if not values["name"]:
+        problems.pop("name", None)  # an empty name isn't a problem until the form is sent
+    return {"problems": problems}
+
+
 @app.get("/privacy")
 def privacy():
     return render_template("privacy.html")
@@ -193,13 +208,18 @@ def make():
         return form_error("That story isn't ready yet. Please choose the other one.")
     if not values["name"]:
         return form_error("Please enter the name.")
+    quick = checks.rule_checks(values)  # free and instant: say these before asking for anything else
+    if quick:
+        log.info("details_rejected user=%s fields=%s stage=rules", user["id"], ",".join(quick))
+        return form_error("Please fix the highlighted details below.", quick)
     upload = request.files.get("photo")
-    if not upload or not upload.filename:
+    if upload and upload.filename:
+        try:
+            photo = prepare_photo(upload.read())
+        except (UnidentifiedImageError, ValueError):
+            return form_error("We couldn't open that file. Please use a JPG or PNG photo.")
+    else:
         return form_error("Please upload a photo.")
-    try:
-        photo = prepare_photo(upload.read())
-    except (UnidentifiedImageError, ValueError):
-        return form_error("We couldn't open that file. Please use a JPG or PNG photo.")
     if not generator.FAKE_IMAGES and not os.environ.get("OPENAI_API_KEY"):
         return form_error("We can't make books right now. Please try again later.")
 
